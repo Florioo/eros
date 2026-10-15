@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 #ifndef EROS_PACKAGE_H
 #define EROS_PACKAGE_H
@@ -39,7 +40,8 @@ typedef struct
 
 eros_package_t *eros_package_new(uint8_t *data, size_t size);
 void eros_package_delete(eros_package_t *package);
-void eros_package_decrease_reference(eros_package_t *package);
+// Returns true when this call dropped the last reference (the caller must then free the package, eros_package_delete does)
+bool eros_package_decrease_reference(eros_package_t *package);
 void eros_package_increase_reference(eros_package_t *package);
 
 #endif // EROS_PACKAGE_H

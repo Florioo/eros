@@ -8,6 +8,13 @@
 #include <assert.h>
 #include "freertos/task.h"
 
+static uint32_t dropped_packages;
+
+uint32_t eros_worker_dropped_count(void)
+{
+    return __atomic_load_n(&dropped_packages, __ATOMIC_RELAXED);
+}
+
 eros_worker_t *eros_worker_new(int queue_size)
 {
     QueueHandle_t queue = xQueueCreate(queue_size, sizeof(eros_worker_task_t));
@@ -42,7 +49,12 @@ void eros_worker_callback(eros_endpoint_t *endpoint, eros_package_t *package)
         .endpoint = endpoint,
     };
 
-    xQueueSend(worker->data_queue, &task, 0);
+    if (xQueueSend(worker->data_queue, &task, 0) != pdPASS)
+    {
+        // Queue full: the task will never run, drop the reference taken above (the caller keeps its own) and count it
+        eros_package_decrease_reference(package);
+        __atomic_fetch_add(&dropped_packages, 1, __ATOMIC_RELAXED);
+    }
 }
 
 void eros_worker_task(void *arg)
